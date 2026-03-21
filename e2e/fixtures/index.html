@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>E2E Test Fixture</title>
   <style>
+    *, *::before, *::after { box-sizing: border-box; }
     body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 0 20px; }
     h1 { font-size: 1.5rem; margin-bottom: 1rem; }
     .form-group { margin-bottom: 1.5rem; }
     label { display: block; font-weight: 600; margin-bottom: 0.5rem; }
     input[type="text"] { width: 100%; padding: 10px; border: 2px solid #ccc; border-radius: 6px; font-size: 1rem; }
+    .tac-root { display: block; }
     .tac-dropdown--hidden { display: none; }
     .tac-item { padding: 8px 12px; cursor: pointer; border-bottom: 1px solid #f0f0f0; }
     .tac-item--active { background-color: #e8f0fe; }

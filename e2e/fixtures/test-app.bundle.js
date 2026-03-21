@@ -181,16 +181,19 @@
     root.appendChild(liveRegion);
     input.classList.add(classes.input);
     setInputAriaAttributes(input, listboxId);
+    let lastSearchedQuery = "";
     const debouncedSearch = debounce(async (query) => {
       if (query.length < minLength) {
         closeDropdown();
         return;
       }
+      if (query === lastSearchedQuery) return;
       try {
         let results = await opts.source(query);
         if (results.length > maxResults) {
           results = results.slice(0, maxResults);
         }
+        lastSearchedQuery = query;
         state.suggestions = results;
         state.activeIndex = -1;
         state.query = query;
@@ -218,11 +221,7 @@
       switch (action) {
         case "next":
         case "prev":
-          state.activeIndex = getNextIndex(
-            state.activeIndex,
-            state.suggestions.length,
-            action
-          );
+          state.activeIndex = getNextIndex(state.activeIndex, state.suggestions.length, action);
           updateActiveHighlight();
           updateActiveDescendant();
           break;
@@ -232,6 +231,9 @@
           }
           break;
         case "close":
+          debouncedSearch.cancel();
+          state.suggestions = [];
+          lastSearchedQuery = "";
           closeDropdown();
           break;
       }
@@ -242,14 +244,24 @@
         openDropdown();
       }
     }
+    function onBlur() {
+      debouncedSearch.cancel();
+      state.suggestions = [];
+      lastSearchedQuery = "";
+      closeDropdown();
+    }
     function onDocumentClick(e2) {
       if (!root.contains(e2.target)) {
+        debouncedSearch.cancel();
+        state.suggestions = [];
+        lastSearchedQuery = "";
         closeDropdown();
       }
     }
     input.addEventListener("input", onInput);
     input.addEventListener("keydown", onKeyDown);
     input.addEventListener("focus", onFocus);
+    input.addEventListener("blur", onBlur);
     document.addEventListener("click", onDocumentClick);
     function openDropdown() {
       state.isOpen = true;
@@ -264,6 +276,9 @@
       setActiveDescendant(input, null);
     }
     function selectItem(item) {
+      debouncedSearch.cancel();
+      state.suggestions = [];
+      lastSearchedQuery = "";
       closeDropdown();
       opts.onSelect(item);
     }
@@ -282,6 +297,7 @@
         if (isActive) {
           itemEl.classList.add(classes.itemActive);
           itemEl.style.backgroundColor = "#e8f0fe";
+          itemEl.scrollIntoView({ block: "nearest" });
         } else {
           itemEl.classList.remove(classes.itemActive);
           itemEl.style.backgroundColor = "";
@@ -321,6 +337,7 @@
         input.removeEventListener("input", onInput);
         input.removeEventListener("keydown", onKeyDown);
         input.removeEventListener("focus", onFocus);
+        input.removeEventListener("blur", onBlur);
         document.removeEventListener("click", onDocumentClick);
         debouncedSearch.cancel();
         root.parentNode?.insertBefore(input, root);
@@ -354,6 +371,7 @@
         if (results.length > maxResults) {
           results = results.slice(0, maxResults);
         }
+        lastSearchedQuery = query;
         state.suggestions = results;
         state.activeIndex = -1;
         if (results.length > 0) {

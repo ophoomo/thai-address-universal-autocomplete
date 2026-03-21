@@ -238,6 +238,20 @@ describe('initAutocomplete', () => {
       expect(ac.getState().isOpen).toBe(false);
     });
 
+    it('should clear suggestions on Escape', () => {
+      pressKey(input, 'Escape');
+      expect(ac.getState().suggestions).toHaveLength(0);
+    });
+
+    it('should not reopen dropdown on focus after Escape', () => {
+      pressKey(input, 'Escape');
+      expect(ac.getState().isOpen).toBe(false);
+
+      // Re-focus the input — should NOT reopen because suggestions were cleared
+      input.dispatchEvent(new Event('focus'));
+      expect(ac.getState().isOpen).toBe(false);
+    });
+
     it('should update aria-activedescendant on navigation', () => {
       pressKey(input, 'ArrowDown');
       expect(input.getAttribute('aria-activedescendant')).toContain('option-0');
@@ -383,6 +397,43 @@ describe('initAutocomplete', () => {
 
       ac.destroy();
       expect(input.parentElement).toBe(document.body);
+    });
+  });
+
+  describe('blur (Tab navigation) to close', () => {
+    it('should close dropdown on blur', async () => {
+      ac = initAutocomplete(input, createOptions());
+      typeInto(input, 'กรุง');
+      await vi.advanceTimersByTimeAsync(10);
+
+      expect(ac.getState().isOpen).toBe(true);
+
+      input.dispatchEvent(new Event('blur'));
+      expect(ac.getState().isOpen).toBe(false);
+    });
+
+    it('should clear suggestions on blur', async () => {
+      ac = initAutocomplete(input, createOptions());
+      typeInto(input, 'กรุง');
+      await vi.advanceTimersByTimeAsync(10);
+
+      expect(ac.getState().suggestions).toHaveLength(3);
+
+      input.dispatchEvent(new Event('blur'));
+      expect(ac.getState().suggestions).toHaveLength(0);
+    });
+
+    it('should not reopen dropdown on focus after blur', async () => {
+      ac = initAutocomplete(input, createOptions());
+      typeInto(input, 'กรุง');
+      await vi.advanceTimersByTimeAsync(10);
+
+      input.dispatchEvent(new Event('blur'));
+      expect(ac.getState().isOpen).toBe(false);
+
+      // Re-focus — should NOT reopen because suggestions were cleared on blur
+      input.dispatchEvent(new Event('focus'));
+      expect(ac.getState().isOpen).toBe(false);
     });
   });
 

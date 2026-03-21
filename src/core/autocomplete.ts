@@ -182,6 +182,9 @@ export function initAutocomplete(
         break;
 
       case 'close':
+        debouncedSearch.cancel();
+        state.suggestions = [];
+        lastSearchedQuery = '';
         closeDropdown();
         break;
     }
@@ -193,6 +196,16 @@ export function initAutocomplete(
       renderSuggestions();
       openDropdown();
     }
+  }
+
+  function onBlur(): void {
+    // Close and clear when focus leaves the input.
+    // Note: mousedown on suggestion items calls e.preventDefault() which suppresses
+    // the blur event in all modern browsers, so this handler won't fire for suggestion clicks.
+    debouncedSearch.cancel();
+    state.suggestions = [];
+    lastSearchedQuery = '';
+    closeDropdown();
   }
 
   function onDocumentClick(e: MouseEvent): void {
@@ -209,6 +222,7 @@ export function initAutocomplete(
   input.addEventListener('input', onInput);
   input.addEventListener('keydown', onKeyDown);
   input.addEventListener('focus', onFocus);
+  input.addEventListener('blur', onBlur);
   document.addEventListener('click', onDocumentClick);
 
   // --- Core functions ---
@@ -257,6 +271,7 @@ export function initAutocomplete(
       if (isActive) {
         itemEl.classList.add(classes.itemActive);
         itemEl.style.backgroundColor = '#e8f0fe';
+        itemEl.scrollIntoView({ block: 'nearest' });
       } else {
         itemEl.classList.remove(classes.itemActive);
         itemEl.style.backgroundColor = '';
@@ -319,6 +334,7 @@ export function initAutocomplete(
       input.removeEventListener('input', onInput);
       input.removeEventListener('keydown', onKeyDown);
       input.removeEventListener('focus', onFocus);
+      input.removeEventListener('blur', onBlur);
       document.removeEventListener('click', onDocumentClick);
       debouncedSearch.cancel();
 
